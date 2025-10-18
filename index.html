@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Word Forms Luyện Thi Lớp 10</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .drag-item {
+            cursor: grab;
+            transition: all 0.2s ease-in-out;
+            user-select: none;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .drag-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .drop-zone {
+            min-width: 150px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e5e7eb; /* Gray-200 */
+            border: 2px dashed #9ca3af; /* Gray-400 */
+            border-radius: 0.5rem;
+            transition: all 0.3s ease-in-out;
+            padding: 0 8px;
+            margin: 0 4px;
+        }
+        .drop-zone.hover {
+            background-color: #d1d5db; /* Gray-300 on hover */
+            border-color: #4b5563; /* Gray-600 */
+        }
+        .drop-zone.correct {
+            background-color: #d1fae5; /* Green-100 */
+            border-color: #34d399; /* Green-400 */
+            color: #065f46; /* Green-800 */
+            font-weight: 600;
+            animation: bounceIn 0.5s ease-out;
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .drop-zone.filled {
+            border: none;
+            background-color: transparent;
+            min-width: unset;
+        }
+        .sentence {
+            line-height: 2.5rem;
+        }
+        .word-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-6 text-center">
+            Word Forms Tiếng Anh (Luyện Thi Lớp 10)
+        </h1>
+        <p class="text-center text-gray-600 mb-8">
+            <span class="font-bold text-red-500">Kéo thả</span> từ tiếng Anh đúng vào ô trống để hoàn thành 40 câu sau. Mỗi 4 câu là các word form của một từ gốc.
+        </p>
+
+        <!-- Container chứa các từ để kéo -->
+        <div id="drag-words-container" class="bg-indigo-50 p-4 md:p-6 rounded-lg mb-8 shadow-inner">
+            <h2 class="text-xl font-bold text-indigo-700 mb-4">Kho Từ Vựng (Kéo Thả)</h2>
+            <div id="drag-words" class="word-container">
+                <!-- Các từ sẽ được thêm vào đây bằng JavaScript -->
+            </div>
+        </div>
+
+        <!-- Danh sách các câu hỏi -->
+        <div id="quiz-container" class="space-y-6">
+            <!-- Các câu hỏi sẽ được thêm vào đây bằng JavaScript -->
+        </div>
+
+        <!-- Thông báo hoàn thành -->
+        <div id="completion-message" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 p-4">
+            <div class="bg-white p-8 rounded-xl shadow-2xl text-center max-w-sm transform transition duration-500" id="modal-content">
+                <svg class="mx-auto h-16 w-16 text-green-500 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h3 class="mt-4 text-2xl font-bold text-gray-900">HOÀN THÀNH XUẤT SẮC!</h3>
+                <p class="mt-2 text-gray-500">Bạn đã hoàn thành 40 câu hỏi và nắm vững các word form. Hãy tiếp tục luyện tập nhé!</p>
+                <button onclick="resetGame()" class="mt-4 w-full px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 transition duration-150 transform hover:scale-105">
+                    Làm Lại Bài Tập
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dữ liệu 40 câu hỏi (10 từ gốc x 4 word forms)
+        const quizData = [
+            // 1. ENVIRONMENT
+            { vn: "Việc **bảo vệ** môi trường là trách nhiệm của mỗi người.", en: "The _______ of the environment is everyone's responsibility.", answer: "protection", hint: "Danh từ (N)" },
+            { vn: "Chúng ta cần **bảo vệ** thiên nhiên hoang dã.", en: "We need to _______ wild nature.", answer: "protect", hint: "Động từ (V)" },
+            { vn: "Các vấn đề **môi trường** toàn cầu đang gia tăng.", en: "Global _______ problems are increasing.", answer: "environmental", hint: "Tính từ (Adj)" },
+            { vn: "Chúng ta nên sống **thân thiện với môi trường**.", en: "We should live _______ friendly lives.", answer: "environmentally", hint: "Trạng từ (Adv)" },
+            
+            // 2. POLLUTE
+            { vn: "**Ô nhiễm** không khí là một vấn đề nghiêm trọng ở thành phố này.", en: "Air _______ is a serious problem in this city.", answer: "pollution", hint: "Danh từ (N)" },
+            { vn: "Các nhà máy **gây ô nhiễm** sông ngòi bằng chất thải.", en: "Factories _______ rivers with waste.", answer: "pollute", hint: "Động từ (V)" },
+            { vn: "Nước trong khu vực này đã bị **ô nhiễm**.", en: "The water in this area has been _______.", answer: "polluted", hint: "Tính từ (Adj)" },
+            { vn: "Khói thải từ xe cộ là một **chất gây ô nhiễm** chính.", en: "Exhaust fumes are a major _______.", answer: "pollutant", hint: "Danh từ chỉ chất (N)" },
+
+            // 3. RESPONSIBILITY
+            { vn: "Anh ấy nhận **trách nhiệm** về sai lầm của mình.", en: "He took _______ for his mistake.", answer: "responsibility", hint: "Danh từ (N)" },
+            { vn: "Bạn nên **phản hồi** lại email của khách hàng ngay lập tức.", en: "You should _______ to the customer's email immediately.", answer: "respond", hint: "Động từ (V)" },
+            { vn: "Là một người lớn, bạn phải **có trách nhiệm**.", en: "As an adult, you must be _______.", answer: "responsible", hint: "Tính từ (Adj)" },
+            { vn: "Anh ấy hành động **một cách có trách nhiệm** trong mọi tình huống.", en: "He acts _______ in all situations.", answer: "responsibly", hint: "Trạng từ (Adv)" },
+            
+            // 4. TRADITION
+            { vn: "Tết Nguyên đán là một **truyền thống** quan trọng ở Việt Nam.", en: "Tet is an important _______ in Vietnam.", answer: "tradition", hint: "Danh từ (N)" },
+            { vn: "Họ cố gắng **duy trì** các phong tục cổ.", en: "They try to _______ old customs.", answer: "maintain", hint: "Động từ (V)" },
+            { vn: "Phở là món ăn **truyền thống** của Việt Nam.", en: "Pho is a _______ Vietnamese dish.", answer: "traditional", hint: "Tính từ (Adj)" },
+            { vn: "Áo dài được mặc **theo truyền thống** trong các dịp lễ.", en: "The Ao Dai is worn _______ on holidays.", answer: "traditionally", hint: "Trạng từ (Adv)" },
+            
+            // 5. COMMUNICATE
+            { vn: "**Giao tiếp** hiệu quả là chìa khóa thành công.", en: "Effective _______ is the key to success.", answer: "communication", hint: "Danh từ (N)" },
+            { vn: "Họ **giao tiếp** với nhau bằng ngôn ngữ ký hiệu.", en: "They _______ using sign language.", answer: "communicate", hint: "Động từ (V)" },
+            { vn: "Cô ấy là một người rất **dễ giao tiếp** và cởi mở.", en: "She is a very _______ and open person.", answer: "communicative", hint: "Tính từ (Adj)" },
+            { vn: "Cô ấy đã truyền đạt thông điệp **một cách rõ ràng**.", en: "She conveyed the message _______.", answer: "clearly", hint: "Trạng từ (Adv)" },
+
+            // 6. EDUCATE
+            { vn: "**Giáo dục** là quyền cơ bản của mọi trẻ em.", en: "_______ is the basic right of every child.", answer: "education", hint: "Danh từ (N)" },
+            { vn: "Mục tiêu của trường là **giáo dục** công dân toàn cầu.", en: "The school's goal is to _______ global citizens.", answer: "educate", hint: "Động từ (V)" },
+            { vn: "Đây là một chuyến đi thực tế **mang tính giáo dục** cao.", en: "This is a highly _______ field trip.", answer: "educational", hint: "Tính từ (Adj)" },
+            { vn: "Cha mẹ cô ấy đều là **nhà giáo dục**.", en: "Her parents are both _______.", answer: "educators", hint: "Danh từ chỉ người (N)" },
+            
+            // 7. ATTRACT
+            { vn: "Khu phố cổ là **điểm thu hút** du lịch chính.", en: "The Old Quarter is the main tourist _______.", answer: "attraction", hint: "Danh từ (N)" },
+            { vn: "Nam châm **thu hút** kim loại.", en: "Magnets _______ metal.", answer: "attract", hint: "Động từ (V)" },
+            { vn: "Cô ấy có một nụ cười rất **quyến rũ**.", en: "She has a very _______ smile.", answer: "attractive", hint: "Tính từ (Adj)" },
+            { vn: "Cô ấy mặc váy áo **một cách quyến rũ** tới bữa tiệc.", en: "She dressed _______ for the party.", answer: "attractively", hint: "Trạng từ (Adv)" },
+            
+            // 8. COOPERATE
+            { vn: "**Sự hợp tác** giữa các quốc gia là cần thiết.", en: "_______ between nations is necessary.", answer: "cooperation", hint: "Danh từ (N)" },
+            { vn: "Chúng tôi cần bạn **hợp tác** để hoàn thành dự án.", en: "We need you to _______ to finish the project.", answer: "cooperate", hint: "Động từ (V)" },
+            { vn: "Một nhóm **hợp tác** luôn làm việc hiệu quả hơn.", en: "A _______ team always works better.", answer: "cooperative", hint: "Tính từ (Adj)" },
+            { vn: "Anh ấy là một **cộng tác viên** đáng tin cậy.", en: "He is a reliable _______.", answer: "cooperator", hint: "Danh từ chỉ người (N)" },
+            
+            // 9. EFFECT
+            { vn: "Biến đổi khí hậu có nhiều **ảnh hưởng** tiêu cực.", en: "Climate change has many negative _______.", answer: "effects", hint: "Danh từ (N)" },
+            { vn: "Quyết định này sẽ **ảnh hưởng** đến cuộc sống của nhiều người.", en: "This decision will _______ many people's lives.", answer: "affect", hint: "Động từ (V)" },
+            { vn: "Bạn cần một phương pháp học tập **hiệu quả**.", en: "You need an _______ study method.", answer: "effective", hint: "Tính từ (Adj)" },
+            { vn: "Anh ấy giải quyết vấn đề **một cách hiệu quả**.", en: "He solved the problem _______.", answer: "effectively", hint: "Trạng từ (Adv)" },
+            
+            // 10. INDUSTRY
+            { vn: "**Công nghiệp** là một ngành kinh tế quan trọng.", en: "_______ is an important economic sector.", answer: "industry", hint: "Danh từ (N)" },
+            { vn: "Chính phủ đang nỗ lực **công nghiệp hóa** đất nước.", en: "The government is trying to _______ the country.", answer: "industrialize", hint: "Động từ (V)" },
+            { vn: "Khu vực **công nghiệp** mới đã thu hút đầu tư.", en: "The new _______ zone attracted investment.", answer: "industrial", hint: "Tính từ (Adj)" },
+            { vn: "Người nông dân **chăm chỉ** làm việc trên cánh đồng.", en: "The farmer worked _______ in the field.", answer: "diligently", hint: "Trạng từ (Adv)" }
+        ];
+
+        // Lấy tất cả các đáp án đúng để tạo các item kéo
+        const allAnswers = quizData.map(q => q.answer);
+
+        let completedCount = 0;
+
+        /**
+         * Xáo trộn thứ tự các phần tử trong mảng (thuật toán Fisher-Yates)
+         * @param {Array} array Mảng cần xáo trộn
+         * @returns {Array} Mảng đã xáo trộn
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        /**
+         * Khởi tạo giao diện câu hỏi và các từ kéo thả
+         */
+        function initGame() {
+            const quizContainer = document.getElementById('quiz-container');
+            const dragWordsContainer = document.getElementById('drag-words');
+            
+            // Xóa nội dung cũ
+            quizContainer.innerHTML = '';
+            dragWordsContainer.innerHTML = '';
+            completedCount = 0;
+            document.getElementById('completion-message').classList.add('hidden');
+
+            // 1. Tạo các câu hỏi
+            quizData.forEach((item, index) => {
+                const questionNumber = index + 1;
+                const sentenceHtml = item.en.replace(
+                    "_______",
+                    `<span class="drop-zone" data-answer="${item.answer}" id="drop-${index}"></span>`
+                );
+                
+                // Thay thế từ tiếng Việt gạch chân (giả định)
+                const vnText = item.vn.replace(/(\*\*.*?\*\*)/, '<span class="font-semibold text-indigo-600">$1</span>');
+
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'p-3 md:p-4 bg-gray-50 border border-gray-200 rounded-lg transition duration-300 hover:shadow-md';
+                questionDiv.innerHTML = `
+                    <p class="text-sm font-medium text-gray-500 mb-1">Câu ${questionNumber}: ${item.hint}</p>
+                    <p class="text-gray-700 mb-2 sentence">${vnText}</p>
+                    <p class="text-lg font-mono text-gray-800">${sentenceHtml}</p>
+                `;
+                quizContainer.appendChild(questionDiv);
+            });
+
+            // 2. Tạo các từ kéo thả (đã xáo trộn)
+            const shuffledAnswers = shuffleArray([...allAnswers]);
+            shuffledAnswers.forEach((answer, index) => {
+                const dragItem = document.createElement('div');
+                dragItem.id = `drag-${index}`;
+                dragItem.className = 'drag-item bg-white text-gray-800 px-3 py-2 rounded-full text-center font-semibold text-sm border-2 border-indigo-400 hover:bg-indigo-100 shadow-lg';
+                dragItem.textContent = answer;
+                dragItem.setAttribute('draggable', true);
+                dragItem.addEventListener('dragstart', handleDragStart);
+                dragWordsContainer.appendChild(dragItem);
+            });
+
+            // 3. Thiết lập các vùng thả
+            document.querySelectorAll('.drop-zone').forEach(dropZone => {
+                dropZone.addEventListener('dragover', handleDragOver);
+                dropZone.addEventListener('dragenter', handleDragEnter);
+                dropZone.addEventListener('dragleave', handleDragLeave);
+                dropZone.addEventListener('drop', handleDrop);
+            });
+        }
+
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.dataTransfer.setData('text/plain', e.target.id);
+            // Thêm hiệu ứng kéo
+            setTimeout(() => e.target.classList.add('opacity-50', 'scale-95'), 0);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault(); // Cho phép thả
+            if (e.target.classList.contains('drop-zone') && !e.target.classList.contains('correct')) {
+                e.target.classList.add('hover');
+            }
+        }
+
+        function handleDragEnter(e) {
+            if (e.target.classList.contains('drop-zone') && !e.target.classList.contains('correct')) {
+                e.target.classList.add('hover');
+            }
+        }
+
+        function handleDragLeave(e) {
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.remove('hover');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.target;
+
+            // Chỉ xử lý nếu thả vào drop-zone và chưa điền đúng
+            if (dropZone.classList.contains('drop-zone') && !dropZone.classList.contains('correct')) {
+                dropZone.classList.remove('hover');
+
+                const draggedId = e.dataTransfer.getData('text/plain');
+                const draggedItem = document.getElementById(draggedId);
+                const word = draggedItem.textContent;
+                const requiredAnswer = dropZone.getAttribute('data-answer');
+
+                // Kiểm tra đáp án
+                if (word === requiredAnswer) {
+                    // Đúng: Cố định từ
+                    completedCount++;
+                    
+                    // Thêm animation và class đúng
+                    dropZone.classList.add('correct', 'filled');
+                    dropZone.textContent = word;
+
+                    // Ẩn từ gốc và làm cho nó không thể kéo/thả nữa
+                    draggedItem.removeEventListener('dragstart', handleDragStart);
+                    draggedItem.classList.add('hidden'); 
+                    
+                    // Loại bỏ các sự kiện thả khỏi dropZone
+                    dropZone.removeEventListener('drop', handleDrop);
+                    dropZone.removeEventListener('dragover', handleDragOver);
+                    dropZone.removeEventListener('dragenter', handleDragEnter);
+                    dropZone.removeEventListener('dragleave', handleDragLeave);
+
+                    checkCompletion();
+
+                } else {
+                    // Sai: Bật lại từ kéo thả
+                    draggedItem.classList.remove('opacity-50', 'scale-95');
+                    
+                    // Hiệu ứng rung nhẹ cho biết sai
+                    dropZone.classList.add('shake');
+                    setTimeout(() => {
+                        dropZone.classList.remove('shake');
+                    }, 500);
+
+                    console.log('Sai. Thử lại!');
+                }
+            } else {
+                // Nếu thả vào nơi khác, đảm bảo từ kéo trở lại trạng thái ban đầu
+                draggedElement.classList.remove('opacity-50', 'scale-95');
+            }
+
+            draggedElement.classList.remove('opacity-50', 'scale-95');
+        }
+
+        /**
+         * Kiểm tra xem trò chơi đã hoàn thành chưa (40/40)
+         */
+        function checkCompletion() {
+            if (completedCount === quizData.length) {
+                document.getElementById('completion-message').classList.remove('hidden');
+                document.getElementById('modal-content').classList.add('scale-100');
+            }
+        }
+
+        /**
+         * Đặt lại trò chơi
+         */
+        function resetGame() {
+            document.getElementById('completion-message').classList.add('hidden');
+            document.getElementById('modal-content').classList.remove('scale-100');
+            initGame();
+        }
+
+        // Khởi tạo trò chơi khi tải trang
+        window.onload = initGame;
+    </script>
+</body>
+</html>
